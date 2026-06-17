@@ -1,9 +1,6 @@
 <template>
   <div class="login-container">
-    <div class="login-bg">
-      <img src="@/assets/login-bg.jpg" alt="background" class="bg-image" />
-      <div class="bg-overlay"></div>
-    </div>
+    <WaterBg />
 
     <div class="login-wrapper">
       <div class="login-left">
@@ -109,7 +106,8 @@
           </el-form>
 
           <div class="card-footer">
-            <span>© {{ new Date().getFullYear() }} 运动健康管理系统</span>
+            <span>还没有账号?</span>
+            <router-link to="/register" class="register-link">立即注册</router-link>
           </div>
         </div>
       </div>
@@ -123,6 +121,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '@/store/user'
 import { User, Lock } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import WaterBg from '@/components/WaterBg.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -180,37 +179,6 @@ const handleLogin = async () => {
   justify-content: center;
   position: relative;
   overflow: hidden;
-}
-
-.login-bg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-
-  .bg-image {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    filter: blur(10px) brightness(0.5) saturate(1.2);
-    transform: scale(1.1);
-  }
-
-  .bg-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(
-      135deg,
-      rgba(244, 114, 182, 0.4) 0%,
-      rgba(251, 113, 133, 0.3) 50%,
-      rgba(253, 164, 175, 0.4) 100%
-    );
-  }
 }
 
 .login-wrapper {
@@ -480,10 +448,20 @@ const handleLogin = async () => {
   margin-top: 24px;
   padding-top: 20px;
   border-top: 1px solid #fce7f3;
+  font-size: 13px;
+  color: #94a3b8;
 
-  span {
-    font-size: 12px;
-    color: #cbd5e1;
+  .register-link {
+    color: #f472b6;
+    font-weight: 600;
+    text-decoration: none;
+    margin-left: 4px;
+    transition: color 0.2s;
+
+    &:hover {
+      color: #ec4899;
+      text-decoration: underline;
+    }
   }
 }
 

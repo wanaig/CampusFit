@@ -1,3 +1,29 @@
+const TYPE_META = {
+  run: { name: '跑步', icon: '🏃‍♀️', caloriePerMin: 9 },
+  ride: { name: '骑行', icon: '🚴‍♀️', caloriePerMin: 7 },
+  yoga: { name: '瑜伽', icon: '🧘‍♀️', caloriePerMin: 4 },
+  swim: { name: '游泳', icon: '🏊‍♀️', caloriePerMin: 10 },
+  dance: { name: '舞蹈', icon: '💃', caloriePerMin: 6 },
+  jump: { name: '跳绳', icon: '🤸‍♀️', caloriePerMin: 11 },
+  ball: { name: '球类', icon: '⚽', caloriePerMin: 8 },
+  gym: { name: '健身', icon: '🏋️', caloriePerMin: 7 }
+}
+
+const getTypeName = (type) => TYPE_META[type]?.name || '运动'
+const getTypeIcon = (type) => TYPE_META[type]?.icon || '🏃'
+const calcCalories = (type, duration, distance) => {
+  const base = (TYPE_META[type]?.caloriePerMin || 7) * (Number(duration) || 0)
+  const distBonus = (Number(distance) || 0) * 30
+  return Math.round(base + distBonus)
+}
+
+const globalUserCheckins = [
+  { id: 1, type: 'run', title: '晨跑 · 校园绿道', icon: '🏃‍♀️', time: '今天 07:30', duration: '35 min', distance: '4.2 km', location: '校园绿道', calories: 320, feeling: '今天状态不错' },
+  { id: 2, type: 'ball', title: '篮球 · 体育馆A', icon: '⚽', time: '昨天 16:00', duration: '60 min', distance: null, location: '体育馆A', calories: 480, feeling: '和队友配合默契' },
+  { id: 3, type: 'yoga', title: '瑜伽拉伸 · 宿舍', icon: '🧘‍♀️', time: '昨天 21:00', duration: '20 min', distance: null, location: '宿舍', calories: 85, feeling: '睡前放松' },
+  { id: 4, type: 'swim', title: '游泳 · 校游泳馆', icon: '🏊‍♀️', time: '前天 15:30', duration: '45 min', distance: '1.5 km', location: '校游泳馆', calories: 390, feeling: '游了 30 圈' }
+]
+
 export default [
   {
     url: '/api/sport/clock/list',
@@ -34,6 +60,44 @@ export default [
           list: list.slice(start, end),
           total: list.length
         }
+      }
+    }
+  },
+  {
+    url: '/api/sport/clock/my',
+    method: 'get',
+    response: () => {
+      return {
+        code: 200,
+        data: globalUserCheckins
+      }
+    }
+  },
+  {
+    url: '/api/sport/clock',
+    method: 'post',
+    response: ({ body }) => {
+      const record = {
+        id: Date.now(),
+        userId: 3,
+        username: 'student',
+        realName: '李同学',
+        deptName: '计算机2301班',
+        type: body?.type || 'run',
+        title: getTypeName(body?.type) + ' · ' + (body?.location || '运动地点'),
+        icon: getTypeIcon(body?.type),
+        time: '刚刚',
+        duration: (body?.duration || 0) + ' min',
+        distance: body?.distance ? body.distance + ' km' : null,
+        location: body?.location || '',
+        calories: calcCalories(body?.type, body?.duration, body?.distance),
+        feeling: body?.feeling || ''
+      }
+      globalUserCheckins.unshift(record)
+      return {
+        code: 200,
+        data: record,
+        message: '打卡成功'
       }
     }
   },

@@ -624,5 +624,62 @@ export default [
         data: newComment
       }
     }
+  },
+  {
+    url: '/api/knowledge/my/likes',
+    method: 'get',
+    response: () => {
+      return {
+        code: 200,
+        data: articles
+          .filter(a => a.isLiked)
+          .map(({ content, sections, ...rest }) => ({
+            ...rest,
+            likedAt: '2024-06-' + (10 + (rest.id % 15)) + ' 14:30'
+          }))
+      }
+    }
+  },
+  {
+    url: '/api/knowledge/my/favorites',
+    method: 'get',
+    response: () => {
+      return {
+        code: 200,
+        data: articles
+          .filter(a => a.isFavorited)
+          .map(({ content, sections, ...rest }) => ({
+            ...rest,
+            favoritedAt: '2024-06-' + (10 + (rest.id % 15)) + ' 09:15'
+          }))
+      }
+    }
+  },
+  {
+    url: '/api/knowledge/my/views',
+    method: 'get',
+    response: () => {
+      const result = articles
+        .slice()
+        .sort((a, b) => b.views - a.views)
+        .slice(0, 6)
+        .map((a, i) => ({
+          id: a.id,
+          title: a.title,
+          summary: a.summary,
+          category: a.category,
+          categoryName: a.categoryName,
+          icon: a.icon,
+          cover: a.cover,
+          author: a.author,
+          authorAvatar: a.authorAvatar,
+          views: a.views,
+          viewedAt: `2024-06-${10 + i} ${String(8 + i * 2).padStart(2, '0')}:${String((i * 13) % 60).padStart(2, '0')}`
+        }))
+      return {
+        code: 200,
+        data: result
+      }
+    }
   }
 ]

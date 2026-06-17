@@ -27,3 +27,11 @@ export function getTaskCompleteList(params) {
 export function getTaskStats() {
   return get('/sport/task/stats')
 }
+
+export function getChallengeList() {
+  return get('/sport/challenge/list')
+}
+
+export function joinChallenge(id) {
+  return post('/sport/challenge/join/' + id)
+}

@@ -4,6 +4,14 @@ export function getClockRecordList(params) {
   return get('/sport/clock/list', params)
 }
 
+export function getMyCheckins() {
+  return get('/sport/clock/my')
+}
+
+export function submitCheckin(data) {
+  return post('/sport/clock', data)
+}
+
 export function getClockRecordDetail(id) {
   return get('/sport/clock/' + id)
 }

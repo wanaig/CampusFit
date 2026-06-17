@@ -2,7 +2,7 @@ import router from './router'
 import NProgress from 'nprogress'
 import { useUserStore } from '@/store/user'
 
-const whiteList = ['/login']
+const whiteList = ['/login', '/register']
 
 router.beforeEach(async (to, from, next) => {
   NProgress.start()

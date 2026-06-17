@@ -9,15 +9,34 @@
     <div class="post-form">
       <div class="post-input">
         <div class="user-avatar">🌸</div>
-        <el-input v-model="newPost" type="textarea" :rows="2" placeholder="分享你的运动心得..." />
+        <el-input
+          v-model="newPost"
+          type="textarea"
+          :rows="2"
+          placeholder="分享你的运动心得..."
+          maxlength="500"
+          show-word-limit
+        />
       </div>
       <div class="post-actions">
         <div class="post-tags">
-          <el-tag v-for="tag in postTags" :key="tag" :type="tag === selectedTag ? 'primary' : 'info'" @click="selectedTag = tag">
+          <el-tag
+            v-for="tag in postTags"
+            :key="tag"
+            :type="tag === selectedTag ? 'primary' : 'info'"
+            @click="selectedTag = tag"
+          >
             {{ tag }}
           </el-tag>
         </div>
-        <el-button type="primary" class="post-btn" @click="handlePost">发布</el-button>
+        <el-button
+          type="primary"
+          class="post-btn"
+          :disabled="!newPost.trim()"
+          @click="handlePost"
+        >
+          发布
+        </el-button>
       </div>
     </div>
 
@@ -41,41 +60,77 @@
           </div>
         </div>
         <div class="post-footer">
-          <div class="post-action" @click="toggleLike(post)">
+          <div :class="['post-action', { active: post.liked }]" @click="toggleLike(post)">
             <span>{{ post.liked ? '❤️' : '🤍' }}</span>
             <span>{{ post.likes }}</span>
           </div>
-          <div class="post-action">
+          <div
+            :class="['post-action', { active: post.showComments }]"
+            @click="toggleComments(post)"
+          >
             <span>💬</span>
             <span>{{ post.comments }}</span>
           </div>
-          <div class="post-action">
+          <div class="post-action" @click="handleShare(post)">
             <span>🔗</span>
             <span>分享</span>
           </div>
         </div>
 
         <!-- 评论区 -->
-        <div v-if="post.showComments" class="comments-section">
-          <div v-for="comment in post.commentList" :key="comment.id" class="comment-item">
-            <div class="comment-avatar" :style="{ background: comment.avatarBg }">{{ comment.avatar }}</div>
-            <div class="comment-content">
-              <span class="comment-user">{{ comment.username }}</span>
-              <span class="comment-text">{{ comment.content }}</span>
-              <div class="comment-time">{{ comment.time }}</div>
+        <transition name="comment-fade">
+          <div v-if="post.showComments" class="comments-section">
+            <div v-if="post.commentList.length === 0" class="empty-comment">
+              <span>💭</span>
+              <p>还没有人评论,做第一个吧~</p>
+            </div>
+            <div v-else class="comment-list">
+              <div v-for="c in post.commentList" :key="c.id" class="comment-item">
+                <div class="comment-avatar" :style="{ background: c.avatarBg }">{{ c.avatar }}</div>
+                <div class="comment-content">
+                  <div>
+                    <span class="comment-user">{{ c.username }}</span>
+                    <span class="comment-text">{{ c.content }}</span>
+                  </div>
+                  <div class="comment-meta">
+                    <span>{{ c.time }}</span>
+                    <span class="comment-link">👍 {{ c.likes || 0 }}</span>
+                    <span class="comment-link">回复</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="comment-input">
+              <el-input
+                v-model="post.newComment"
+                size="default"
+                placeholder="写评论..."
+                maxlength="200"
+                @keyup.enter="addComment(post)"
+              >
+                <template #prefix>
+                  <span style="font-size: 16px">💭</span>
+                </template>
+              </el-input>
+              <el-button
+                type="primary"
+                size="default"
+                class="comment-send"
+                :disabled="!post.newComment.trim()"
+                @click="addComment(post)"
+              >
+                发送
+              </el-button>
             </div>
           </div>
-          <div class="comment-input">
-            <el-input v-model="post.newComment" size="small" placeholder="写评论..." @keyup.enter="addComment(post)" />
-          </div>
-        </div>
+        </transition>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
 
 const newPost = ref('')
@@ -90,16 +145,16 @@ const posts = ref([
     avatarBg: 'var(--pink-pale)',
     time: '2小时前',
     tag: '运动分享',
-    content: '今天晨跑了5公里！感觉状态越来越好了，配速提升到了5分30秒。坚持运动真的能改变一个人的精神状态，推荐大家都试试晨跑～',
+    content: '今天晨跑了5公里!感觉状态越来越好了,配速提升到了5分30秒。坚持运动真的能改变一个人的精神状态,推荐大家都试试晨跑~',
     images: 3,
     likes: 24,
-    comments: 8,
+    comments: 2,
     liked: false,
     showComments: false,
     newComment: '',
     commentList: [
-      { id: 1, username: '李小花', avatar: '🐱', avatarBg: 'var(--lavender-light)', content: '太厉害了！我也要开始晨跑', time: '1小时前' },
-      { id: 2, username: '张大力', avatar: '🦊', avatarBg: 'var(--mint-pale)', content: '配速真快，向你学习！', time: '45分钟前' }
+      { id: 1, username: '李小花', avatar: '🐱', avatarBg: 'var(--lavender-light)', content: '太厉害了!我也要开始晨跑', time: '1小时前', likes: 3 },
+      { id: 2, username: '张大力', avatar: '🦊', avatarBg: 'var(--mint-pale)', content: '配速真快,向你学习!', time: '45分钟前', likes: 1 }
     ]
   },
   {
@@ -109,15 +164,15 @@ const posts = ref([
     avatarBg: 'var(--lavender-light)',
     time: '5小时前',
     tag: '打卡',
-    content: '第30天瑜伽打卡完成！柔韧性明显提升了，之前碰不到的脚尖现在轻松碰到。瑜伽真的很适合女生，既能塑形又能放松心情。',
+    content: '第30天瑜伽打卡完成!柔韧性明显提升了,之前碰不到的脚尖现在轻松碰到。瑜伽真的很适合女生,既能塑形又能放松心情。',
     images: null,
     likes: 56,
-    comments: 12,
+    comments: 1,
     liked: true,
     showComments: false,
     newComment: '',
     commentList: [
-      { id: 1, username: '陈小美', avatar: '🐰', avatarBg: 'var(--sky-light)', content: '坚持30天太棒了！求教程分享', time: '4小时前' }
+      { id: 1, username: '陈小美', avatar: '🐰', avatarBg: 'var(--sky-light)', content: '坚持30天太棒了!求教程分享', time: '4小时前', likes: 2 }
     ]
   },
   {
@@ -127,10 +182,10 @@ const posts = ref([
     avatarBg: 'var(--mint-pale)',
     time: '昨天',
     tag: '约运动',
-    content: '周末有人一起去游泳吗？校游泳馆下午2点开放，想找个伴一起～ 我水平一般，主要为了锻炼身体，不追求速度。',
+    content: '周末有人一起去游泳吗?校游泳馆下午2点开放,想找个伴一起~ 我水平一般,主要为了锻炼身体,不追求速度。',
     images: null,
     likes: 18,
-    comments: 6,
+    comments: 0,
     liked: false,
     showComments: false,
     newComment: '',
@@ -153,18 +208,31 @@ const toggleLike = (post) => {
   post.likes += post.liked ? 1 : -1
 }
 
+const toggleComments = (post) => {
+  post.showComments = !post.showComments
+  if (post.showComments) {
+    setTimeout(() => {
+      const input = document.querySelector(`#post-${post.id} .comment-input .el-input__inner`)
+      if (input) input.focus()
+    }, 100)
+  }
+}
+
 const addComment = (post) => {
-  if (!post.newComment.trim()) return
+  const content = post.newComment.trim()
+  if (!content) return
   post.commentList.push({
     id: Date.now(),
     username: '林小萌',
     avatar: '🌸',
     avatarBg: 'var(--yellow-pale)',
-    content: post.newComment,
-    time: '刚刚'
+    content,
+    time: '刚刚',
+    likes: 0
   })
   post.comments++
   post.newComment = ''
+  ElMessage.success('评论已发布')
 }
 
 const handlePost = () => {
@@ -186,7 +254,11 @@ const handlePost = () => {
     commentList: []
   })
   newPost.value = ''
-  ElMessage.success('发布成功！')
+  ElMessage.success('发布成功!')
+}
+
+const handleShare = (post) => {
+  ElMessage.success('分享链接已复制到剪贴板')
 }
 </script>
 
@@ -245,11 +317,14 @@ const handlePost = () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .post-tags {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .post-btn {
@@ -268,6 +343,9 @@ const handlePost = () => {
   border-radius: var(--radius-xl);
   padding: 24px;
   box-shadow: var(--shadow-card);
+  transition: box-shadow 0.3s ease;
+
+  &:hover { box-shadow: var(--shadow-soft); }
 }
 
 .post-header {
@@ -289,6 +367,7 @@ const handlePost = () => {
 
 .post-user-info {
   flex: 1;
+  min-width: 0;
 }
 
 .post-username {
@@ -347,19 +426,63 @@ const handlePost = () => {
   color: var(--text-muted);
   transition: color 0.2s;
 
-  &:hover { color: var(--pink); }
+  &:hover, &.active {
+    color: var(--pink);
+  }
 }
 
 .comments-section {
   margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--bg);
+  padding: 16px;
+  padding-top: 0;
+}
+
+.comment-fade-enter-active {
+  transition: all 0.3s ease;
+}
+.comment-fade-leave-active {
+  transition: all 0.2s ease;
+}
+.comment-fade-enter-from {
+  opacity: 0;
+  max-height: 0;
+  transform: translateY(-8px);
+}
+.comment-fade-enter-to {
+  opacity: 1;
+  max-height: 600px;
+}
+.comment-fade-leave-to {
+  opacity: 0;
+  max-height: 0;
+}
+
+.empty-comment {
+  text-align: center;
+  padding: 20px 0;
+  color: var(--text-muted);
+
+  span { font-size: 28px; display: block; margin-bottom: 6px; }
+  p { font-size: 12px; }
+}
+
+.comment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--pink-light);
 }
 
 .comment-item {
   display: flex;
-  gap: 12px;
-  padding: 12px 0;
+  gap: 10px;
+  animation: commentIn 0.3s ease;
+}
+
+@keyframes commentIn {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 .comment-avatar {
@@ -375,26 +498,74 @@ const handlePost = () => {
 
 .comment-content {
   flex: 1;
+  min-width: 0;
+
+  > div:first-child {
+    background: var(--bg);
+    padding: 8px 12px;
+    border-radius: 12px;
+  }
 }
 
 .comment-user {
   font-size: 13px;
   font-weight: 600;
+  color: var(--pink-bright);
   margin-right: 8px;
 }
 
 .comment-text {
   font-size: 13px;
-  color: var(--text-secondary);
+  color: var(--text-primary);
+  line-height: 1.5;
+  word-break: break-word;
 }
 
-.comment-time {
+.comment-meta {
+  display: flex;
+  gap: 16px;
+  margin-top: 4px;
+  padding-left: 4px;
   font-size: 11px;
   color: var(--text-muted);
-  margin-top: 4px;
+}
+
+.comment-link {
+  cursor: pointer;
+  transition: color 0.2s;
+
+  &:hover { color: var(--pink); }
 }
 
 .comment-input {
-  margin-top: 12px;
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  align-items: center;
+
+  :deep(.el-input__wrapper) {
+    border-radius: 12px;
+    background: var(--bg);
+    box-shadow: none;
+    padding: 4px 12px;
+  }
+
+  :deep(.el-input__wrapper:hover),
+  :deep(.el-input__wrapper.is-focus) {
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--pink-light) inset;
+  }
+}
+
+.comment-send {
+  background: linear-gradient(135deg, var(--pink), var(--rose-deep));
+  border: none;
+  height: 36px;
+  padding: 0 18px;
+
+  &:disabled {
+    background: var(--bg);
+    color: var(--text-muted);
+  }
 }
 </style>

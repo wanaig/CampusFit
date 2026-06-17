@@ -75,6 +75,41 @@ export default [
     }
   },
   {
+    url: '/api/auth/register',
+    method: 'post',
+    response: ({ body }) => {
+      const { username, password, realName, role } = body || {}
+      if (!username || !password) {
+        return { code: 400, message: '用户名或密码不能为空' }
+      }
+      if (username.length < 3) {
+        return { code: 400, message: '用户名至少 3 个字符' }
+      }
+      if (password.length < 6) {
+        return { code: 400, message: '密码至少 6 位' }
+      }
+      if (['admin', 'teacher', 'student'].includes(username)) {
+        return { code: 400, message: '该用户名已被占用' }
+      }
+      const safeRole = role === 'teacher' ? 'teacher' : 'student'
+      return {
+        code: 200,
+        data: {
+          token: `mock-token-${safeRole}-${Date.now()}`,
+          user: {
+            id: 1000 + Math.floor(Math.random() * 9000),
+            username,
+            realName: realName || username,
+            role: safeRole,
+            deptName: safeRole === 'teacher' ? '体育教学部' : '新注册班级',
+            avatar: ''
+          }
+        },
+        message: '注册成功'
+      }
+    }
+  },
+  {
     url: '/api/auth/logout',
     method: 'post',
     response: () => {

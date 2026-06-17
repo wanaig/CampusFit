@@ -1,22 +1,14 @@
 <template>
   <div class="knowledge-page">
     <div class="page-header">
-      <h1>💡 健康知识</h1>
-      <p>学习科学运动知识，健康生活每一天</p>
-    </div>
-
-    <!-- 搜索框 -->
-    <div class="search-bar">
-      <el-input
-        v-model="keyword"
-        placeholder="搜索文章标题、标签或内容..."
-        clearable
-        @input="handleSearch"
-      >
-        <template #prefix>
-          <el-icon><Search /></el-icon>
-        </template>
-      </el-input>
+      <div class="header-text">
+        <h1>💡 健康知识</h1>
+        <p>学习科学运动知识，健康生活每一天</p>
+      </div>
+      <el-button class="my-records-btn" type="primary" round @click="goMyRecords">
+        <el-icon><Collection /></el-icon>
+        <span>我的记录</span>
+      </el-button>
     </div>
 
     <!-- 分类标签 -->
@@ -47,7 +39,13 @@
         >
           <div class="card-image" :style="{ background: article.cover || article.gradient }">
             <span class="card-icon">{{ article.icon }}</span>
-            <el-tag size="small" :type="getTagType(article.category)" effect="dark" round class="card-tag-float">
+            <el-tag
+              size="small"
+              :type="getTagType(article.category)"
+              effect="dark"
+              round
+              class="card-tag-float"
+            >
               {{ article.categoryName }}
             </el-tag>
           </div>
@@ -89,15 +87,17 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
-import { Search } from '@element-plus/icons-vue'
+import { ref, computed, onMounted, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { Collection } from '@element-plus/icons-vue'
 import { getKnowledgeCategories, getKnowledgeList } from '@/api/knowledge'
 
 const router = useRouter()
+const route = useRoute()
 const loading = ref(false)
 const activeTab = ref('all')
 const keyword = ref('')
+
 const categories = ref([
   { id: 'all', icon: '📚', name: '全部' },
   { id: 'exercise', icon: '🏃', name: '运动健身' },
@@ -107,18 +107,16 @@ const categories = ref([
 ])
 const articles = ref([])
 
-let searchTimer = null
-
-const filteredArticles = computed(() => {
-  if (activeTab.value === 'all') return articles.value
-  return articles.value.filter(a => a.category === activeTab.value)
-})
-
 const dailyTips = [
   { id: 1, icon: '💧', title: '多喝水', content: '每天至少喝8杯水，运动时更要及时补充水分。' },
   { id: 2, icon: '😴', title: '充足睡眠', content: '保证7-8小时的睡眠，让身体充分恢复。' },
   { id: 3, icon: '🧘', title: '运动前热身', content: '5-10分钟的热身可以有效预防运动损伤。' }
 ]
+
+const filteredArticles = computed(() => {
+  if (activeTab.value === 'all') return articles.value
+  return articles.value.filter(a => a.category === activeTab.value)
+})
 
 const getTagType = (category) => {
   const types = {
@@ -134,6 +132,15 @@ const goDetail = (id) => {
   router.push({ name: 'KnowledgeDetail', params: { id } })
 }
 
+const goMyRecords = () => {
+  router.push({ name: 'KnowledgeMyRecords' })
+}
+
+const switchCategory = (id) => {
+  if (activeTab.value === id) return
+  activeTab.value = id
+}
+
 const fetchCategories = async () => {
   try {
     const res = await getKnowledgeCategories()
@@ -141,7 +148,7 @@ const fetchCategories = async () => {
       categories.value = res.data
     }
   } catch (e) {
-    /* use default categories */
+    /* use default */
   }
 }
 
@@ -151,8 +158,7 @@ const fetchArticles = async () => {
     const res = await getKnowledgeList({
       page: 1,
       pageSize: 20,
-      category: activeTab.value,
-      keyword: keyword.value
+      category: activeTab.value
     })
     articles.value = res.data?.list || []
   } catch (e) {
@@ -162,18 +168,11 @@ const fetchArticles = async () => {
   }
 }
 
-const switchCategory = (id) => {
-  if (activeTab.value === id) return
-  activeTab.value = id
-  fetchArticles()
-}
-
-const handleSearch = () => {
-  clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => {
-    fetchArticles()
-  }, 300)
-}
+watch(() => route.query.q, (val) => {
+  if (val) {
+    keyword.value = String(val)
+  }
+}, { immediate: true })
 
 onMounted(() => {
   fetchCategories()
@@ -192,8 +191,15 @@ onMounted(() => {
 }
 
 .page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
   margin-bottom: 24px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
 
+.header-text {
   h1 {
     font-size: 28px;
     font-weight: 900;
@@ -206,15 +212,17 @@ onMounted(() => {
   }
 }
 
-.search-bar {
-  margin-bottom: 20px;
-  max-width: 480px;
+.my-records-btn {
+  background: linear-gradient(135deg, var(--pink), var(--rose-deep));
+  border: none;
+  height: 42px;
+  padding: 0 20px;
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgba(255, 107, 157, 0.3);
 
-  :deep(.el-input__wrapper) {
-    border-radius: var(--radius-sm);
-    background: var(--surface);
-    box-shadow: var(--shadow-soft);
-    padding: 4px 12px;
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(255, 107, 157, 0.4);
   }
 }
 
@@ -451,6 +459,10 @@ onMounted(() => {
   font-size: 12px;
   color: var(--text-secondary);
   line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .my-records-btn span { display: none; }
 }
 
 @media (max-width: 768px) {

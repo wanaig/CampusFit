@@ -35,3 +35,15 @@ export function getKnowledgeComments(id, params) {
 export function postKnowledgeComment(id, data) {
   return post('/knowledge/comment/' + id, data)
 }
+
+export function getMyLikedArticles() {
+  return get('/knowledge/my/likes')
+}
+
+export function getMyFavoritedArticles() {
+  return get('/knowledge/my/favorites')
+}
+
+export function getMyViewedArticles() {
+  return get('/knowledge/my/views')
+}

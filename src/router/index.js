@@ -8,6 +8,12 @@ const routes = [
     meta: { title: '登录', hidden: true }
   },
   {
+    path: '/register',
+    name: 'Register',
+    component: () => import('@/views/register/index.vue'),
+    meta: { title: '注册', hidden: true }
+  },
+  {
     path: '/',
     component: () => import('@/layout/index.vue'),
     redirect: '/dashboard',
@@ -53,6 +59,12 @@ const routes = [
         name: 'KnowledgeDetail',
         component: () => import('@/views/knowledge/detail.vue'),
         meta: { title: '文章详情', activeMenu: '/health-knowledge', hidden: true }
+      },
+      {
+        path: 'health-knowledge/my-records',
+        name: 'KnowledgeMyRecords',
+        component: () => import('@/views/knowledge/my-records.vue'),
+        meta: { title: '我的记录', activeMenu: '/health-knowledge', hidden: true }
       },
       {
         path: 'settings',

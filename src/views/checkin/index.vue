@@ -26,7 +26,7 @@
           <el-form-item label="运动时长（分钟）">
             <el-input-number v-model="form.duration" :min="1" :max="300" />
           </el-form-item>
-          <el-form-item label="运动距离（公里）">
+          <el-form-item label="运动距离（公里，可选）">
             <el-input-number v-model="form.distance" :min="0" :max="100" :step="0.1" :precision="1" />
           </el-form-item>
           <el-form-item label="运动地点">
@@ -35,7 +35,7 @@
           <el-form-item label="运动感受">
             <el-input v-model="form.feeling" type="textarea" :rows="3" placeholder="分享你的运动感受..." />
           </el-form-item>
-          <el-button type="primary" class="submit-btn" @click="handleSubmit">
+          <el-button type="primary" class="submit-btn" :loading="submitting" @click="handleSubmit">
             ✨ 提交打卡
           </el-button>
         </el-form>
@@ -48,28 +48,28 @@
           <div class="stat-item">
             <div class="stat-icon" style="background: var(--pink-pale)">🔥</div>
             <div class="stat-info">
-              <div class="stat-value">28</div>
+              <div class="stat-value">{{ stats.days }}</div>
               <div class="stat-label">打卡天数</div>
             </div>
           </div>
           <div class="stat-item">
             <div class="stat-icon" style="background: var(--lavender-light)">⏱️</div>
             <div class="stat-info">
-              <div class="stat-value">1,680</div>
+              <div class="stat-value">{{ stats.duration.toLocaleString() }}</div>
               <div class="stat-label">总时长(分钟)</div>
             </div>
           </div>
           <div class="stat-item">
             <div class="stat-icon" style="background: var(--mint-pale)">🏃</div>
             <div class="stat-info">
-              <div class="stat-value">156.8</div>
+              <div class="stat-value">{{ stats.distance.toFixed(1) }}</div>
               <div class="stat-label">总距离(km)</div>
             </div>
           </div>
           <div class="stat-item">
             <div class="stat-icon" style="background: var(--sky-light)">🔥</div>
             <div class="stat-info">
-              <div class="stat-value">12,480</div>
+              <div class="stat-value">{{ stats.calories.toLocaleString() }}</div>
               <div class="stat-label">消耗(kcal)</div>
             </div>
           </div>
@@ -78,40 +78,55 @@
         <div class="streak-section">
           <h4>🔥 连续打卡</h4>
           <div class="streak-row">
-            <div v-for="i in 7" :key="i" :class="['streak-day', { active: i <= 5 }]">
-              {{ i <= 5 ? '✓' : '·' }}
+            <div
+              v-for="(day, i) in streakDays"
+              :key="i"
+              :class="['streak-day', { active: day.active }]"
+            >
+              {{ day.active ? '✓' : '·' }}
             </div>
           </div>
-          <div class="streak-text">已连续打卡 <strong>5</strong> 天</div>
+          <div class="streak-text">已连续打卡 <strong>{{ streak }}</strong> 天</div>
         </div>
       </div>
     </div>
 
     <!-- 打卡记录 -->
     <div class="checkin-records">
-      <h3>📋 打卡记录</h3>
-      <div class="records-list">
-        <div v-for="record in records" :key="record.id" class="record-item">
-          <div :class="['record-icon', record.type]">{{ record.icon }}</div>
-          <div class="record-info">
-            <h4>{{ record.title }}</h4>
-            <div class="record-meta">
-              <span>{{ record.time }}</span>
-              <span>{{ record.duration }}</span>
-              <span v-if="record.distance">{{ record.distance }}</span>
-              <span>{{ record.location }}</span>
+      <div class="records-header">
+        <h3>📋 打卡记录</h3>
+        <span class="records-count">共 {{ records.length }} 条</span>
+      </div>
+      <div v-if="records.length === 0" class="empty-state">
+        <span>🏃</span>
+        <p>还没有打卡记录,开始你的第一次打卡吧</p>
+      </div>
+      <div v-else class="records-list">
+        <transition-group name="record">
+          <div v-for="record in records" :key="record.id" class="record-item">
+            <div :class="['record-icon', record.type]">{{ record.icon }}</div>
+            <div class="record-info">
+              <h4>{{ record.title }}</h4>
+              <div class="record-meta">
+                <span>⏰ {{ record.time }}</span>
+                <span>⏱️ {{ record.duration }}</span>
+                <span v-if="record.distance">📏 {{ record.distance }}</span>
+                <span>📍 {{ record.location || '未填写' }}</span>
+              </div>
+              <div v-if="record.feeling" class="record-feeling">"{{ record.feeling }}"</div>
             </div>
+            <div class="record-cal">{{ record.calories }} <span>kcal</span></div>
           </div>
-          <div class="record-cal">{{ record.calories }} <span>kcal</span></div>
-        </div>
+        </transition-group>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ref, reactive, computed, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { getMyCheckins, submitCheckin } from '@/api/sportClock'
 
 const form = reactive({
   type: 'run',
@@ -120,6 +135,9 @@ const form = reactive({
   location: '',
   feeling: ''
 })
+
+const submitting = ref(false)
+const records = ref([])
 
 const exerciseTypes = [
   { id: 'run', icon: '🏃‍♀️', name: '跑步' },
@@ -132,16 +150,103 @@ const exerciseTypes = [
   { id: 'gym', icon: '🏋️', name: '健身' }
 ]
 
-const records = ref([
-  { id: 1, title: '晨跑 · 校园绿道', time: '今天 07:30', duration: '35 min', distance: '4.2 km', location: '校园绿道', calories: 320, icon: '🏃‍♀️', type: 'run' },
-  { id: 2, title: '篮球 · 体育馆A', time: '昨天 16:00', duration: '60 min', distance: null, location: '体育馆A', calories: 480, icon: '⚽', type: 'ball' },
-  { id: 3, title: '瑜伽拉伸 · 宿舍', time: '昨天 21:00', duration: '20 min', distance: null, location: '宿舍', calories: 85, icon: '🧘‍♀️', type: 'yoga' },
-  { id: 4, title: '游泳 · 校游泳馆', time: '前天 15:30', duration: '45 min', distance: '1.5 km', location: '校游泳馆', calories: 390, icon: '🏊‍♀️', type: 'swim' }
-])
+const stats = computed(() => {
+  const data = records.value
+  let duration = 0
+  let distance = 0
+  let calories = 0
+  const days = new Set()
+  data.forEach(r => {
+    duration += parseInt(r.duration) || 0
+    distance += parseFloat(r.distance) || 0
+    calories += r.calories || 0
+    if (r.time) days.add(r.time.split(' ')[0])
+  })
+  return {
+    days: days.size || data.length,
+    duration,
+    distance,
+    calories
+  }
+})
 
-const handleSubmit = () => {
-  ElMessage.success('打卡成功！继续保持💪')
+const streak = computed(() => {
+  const data = records.value
+  if (data.length === 0) return 0
+  let count = 0
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  for (let i = 0; i < 30; i++) {
+    const d = new Date(today)
+    d.setDate(d.getDate() - i)
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    const has = data.some(r => r.time && r.time.startsWith(key))
+    if (has) count++
+    else if (i > 0) break
+  }
+  return Math.min(count, 7)
+})
+
+const streakDays = computed(() => {
+  return Array.from({ length: 7 }, (_, i) => ({ active: i < streak.value }))
+})
+
+const handleSubmit = async () => {
+  if (!form.duration || form.duration < 1) {
+    ElMessage.warning('请填写运动时长')
+    return
+  }
+  try {
+    await ElMessageBox.confirm(
+      `确认提交本次打卡?\n类型:${getTypeName(form.type)} | 时长:${form.duration}分钟`,
+      '打卡确认',
+      {
+        confirmButtonText: '确认提交',
+        cancelButtonText: '再看看',
+        type: 'info'
+      }
+    )
+  } catch {
+    return
+  }
+
+  submitting.value = true
+  try {
+    const res = await submitCheckin({ ...form })
+    const newRecord = res.data
+    records.value.unshift(newRecord)
+    ElMessage.success('🎉 打卡成功!继续保持,棒棒哒!')
+    Object.assign(form, {
+      type: 'run',
+      duration: 30,
+      distance: 3,
+      location: '',
+      feeling: ''
+    })
+  } catch (e) {
+    /* handled by interceptor */
+  } finally {
+    submitting.value = false
+  }
 }
+
+const getTypeName = (type) => {
+  const map = { run: '跑步', ride: '骑行', yoga: '瑜伽', swim: '游泳', dance: '舞蹈', jump: '跳绳', ball: '球类', gym: '健身' }
+  return map[type] || '运动'
+}
+
+const fetchRecords = async () => {
+  try {
+    const res = await getMyCheckins()
+    records.value = res.data || []
+  } catch (e) {
+    records.value = []
+  }
+}
+
+onMounted(() => {
+  fetchRecords()
+})
 </script>
 
 <style lang="scss" scoped>
@@ -330,12 +435,52 @@ const handleSubmit = () => {
   border-radius: var(--radius-xl);
   padding: 28px;
   box-shadow: var(--shadow-card);
+}
+
+.records-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
 
   h3 {
     font-size: 18px;
     font-weight: 700;
-    margin-bottom: 24px;
   }
+}
+
+.records-count {
+  font-size: 13px;
+  color: var(--text-muted);
+  background: var(--pink-pale);
+  padding: 4px 12px;
+  border-radius: 12px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px 0;
+  color: var(--text-muted);
+
+  span {
+    font-size: 48px;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  p { font-size: 14px; }
+}
+
+.record-enter-active {
+  transition: all 0.4s ease;
+}
+.record-enter-from {
+  opacity: 0;
+  transform: translateX(-20px);
+}
+.record-enter-to {
+  opacity: 1;
+  transform: translateX(0);
 }
 
 .records-list {
@@ -391,6 +536,19 @@ const handleSubmit = () => {
   gap: 16px;
   font-size: 12px;
   color: var(--text-muted);
+  flex-wrap: wrap;
+}
+
+.record-feeling {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-style: italic;
+  padding: 6px 12px;
+  background: var(--pink-pale);
+  border-radius: 10px;
+  border-left: 3px solid var(--pink);
+  line-height: 1.5;
 }
 
 .record-cal {

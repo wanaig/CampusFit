@@ -1,3 +1,83 @@
+const globalChallenges = [
+  {
+    id: 1,
+    title: '21天跑步挑战',
+    description: '连续21天完成3公里跑步，养成跑步习惯',
+    icon: '🏃‍♀️',
+    gradient: 'linear-gradient(135deg, var(--pink), var(--rose-deep))',
+    current: 15,
+    target: 21,
+    unit: '天',
+    percent: 71,
+    participants: 156,
+    remainDays: 6,
+    color: 'var(--pink)',
+    joined: true,
+    status: 'active'
+  },
+  {
+    id: 2,
+    title: '万步达人挑战',
+    description: '每天步行10000步，坚持7天',
+    icon: '👣',
+    gradient: 'linear-gradient(135deg, var(--mint), #2ecc71)',
+    current: 5,
+    target: 7,
+    unit: '天',
+    percent: 71,
+    participants: 243,
+    remainDays: 2,
+    color: 'var(--mint)',
+    joined: true,
+    status: 'active'
+  },
+  {
+    id: 3,
+    title: '30天瑜伽挑战',
+    description: '每天完成15分钟瑜伽练习，提升柔韧性',
+    icon: '🧘‍♀️',
+    gradient: 'linear-gradient(135deg, var(--lavender), #9b59b6)',
+    reward: 300,
+    participants: 89,
+    duration: 30,
+    target: 30,
+    unit: '天',
+    color: 'var(--lavender)',
+    joined: false,
+    status: 'available'
+  },
+  {
+    id: 4,
+    title: '游泳健将挑战',
+    description: '两周内完成10次游泳，每次500米以上',
+    icon: '🏊‍♀️',
+    gradient: 'linear-gradient(135deg, var(--sky), #3498db)',
+    reward: 250,
+    participants: 67,
+    duration: 14,
+    target: 10,
+    unit: '次',
+    color: 'var(--sky)',
+    joined: false,
+    status: 'available'
+  },
+  {
+    id: 5,
+    title: '骑行探索挑战',
+    description: '一周内骑行总距离达到100公里',
+    icon: '🚴‍♀️',
+    gradient: 'linear-gradient(135deg, var(--peach), #e74c3c)',
+    reward: 200,
+    participants: 124,
+    duration: 7,
+    target: 100,
+    unit: '公里',
+    color: 'var(--peach)',
+    joined: false,
+    status: 'available'
+  }
+]
+
 export default [
   {
     url: '/api/sport/task/list',
@@ -112,6 +192,33 @@ export default [
           totalCompletions: 1560
         }
       }
+    }
+  },
+  {
+    url: '/api/sport/challenge/list',
+    method: 'get',
+    response: () => {
+      return {
+        code: 200,
+        data: globalChallenges
+      }
+    }
+  },
+  {
+    url: '/api/sport/challenge/join/:id',
+    method: 'post',
+    response: ({ query }) => {
+      const id = Number(query.id)
+      const c = globalChallenges.find(x => x.id === id)
+      if (!c) return { code: 404, message: '挑战不存在' }
+      if (c.joined) {
+        c.joined = false
+        c.current = Math.max(0, c.current - 1)
+        return { code: 200, data: c, message: '已退出挑战' }
+      }
+      c.joined = true
+      c.current = Math.min(c.target, c.current + 1)
+      return { code: 200, data: c, message: '成功加入挑战!加油💪' }
     }
   }
 ]
